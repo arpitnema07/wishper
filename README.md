@@ -15,7 +15,8 @@ Grab the latest installer from [Releases](https://github.com/arpitnema07/wishper
 - **Windows** — `Wishper-<version>-win-x64-setup.exe`. If SmartScreen warns about an unknown
   publisher, choose **More info → Run anyway**.
 
-Then add a Groq API key in Settings and use the shortcut.
+No Node, Python or terminal is needed to use Wishper — the installers bundle the whole runtime.
+After installing, add a Groq API key in Settings and use the shortcut.
 
 ## Run
 
