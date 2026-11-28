@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Wishper recorder</title>
+  </head>
+  <body>
+    <script>
+      ;(() => {
+        const api = window.wishper
+        if (!api) return
+
+        let stream = null
+        let recorder = null
+        let chunks = []
+        let startedAt = 0
+        let starting = false
+        let stopRequested = false
+
+        function pickMimeType() {
+          const candidates = [
+            'audio/webm;codecs=opus',
+            'audio/webm',
+            'audio/ogg;codecs=opus',
+            'audio/mp4'
+          ]
+          if (typeof MediaRecorder === 'undefined') return ''
+          for (const type of candidates) {
+            if (MediaRecorder.isTypeSupported(type)) return type
+          }
+          return ''
+        }
+
+        function extensionFor(type) {
+          if (type.indexOf('ogg') !== -1) return 'ogg'
+          if (type.indexOf('mp4') !== -1 || type.indexOf('m4a') !== -1) return 'm4a'
+          return 'webm'
+        }
+
+        function releaseStream() {
+          if (stream) {
+            stream.getTracks().forEach((track) => track.stop())
+            stream = null
+          }
+          chunks = []
+        }
+
+        async function start() {
+          if (starting || (recorder && recorder.state !== 'inactive')) return
+          starting = true
+          stopRequested = false
+
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                channelCount: 1,
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true
+              }
+            })
+
+            const mimeType = pickMimeType()
+            recorder = mimeType
+              ? new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 128000 })
+              : new MediaRecorder(stream)
+
+            const active = recorder
+            chunks = []
+
+            active.ondataavailable = (event) => {
+              if (event.data && event.data.size > 0) chunks.push(event.data)
+            }
+
+            active.onstop = async () => {
+              const type = active.mimeType || mimeType || 'audio/webm'
+              const durationMs = startedAt ? Date.now() - startedAt : 0
+              const blob = new Blob(chunks, { type })
+              try {
+                const buffer = await blob.arrayBuffer()
+                releaseStream()
+                api.recorder.sendAudio({
+                  buffer,
+                  mimeType: type.split(';')[0],
+                  extension: extensionFor(type),
+                  durationMs
+                })
+              } catch (error) {
+                releaseStream()
+                api.recorder.sendError('Could not read the recorded audio.')
+              }
+            }
+
+            active.start(1000)
+            startedAt = Date.now()
+            starting = false
+            api.recorder.started()
+
+            if (stopRequested) stop()
+          } catch (error) {
+            starting = false
+            releaseStream()
+            recorder = null
+            const message =
+              error && error.name === 'NotAllowedError'
+                ? 'Microphone access was denied. Enable it for Wishper in system settings.'
+                : error && error.message
+                  ? error.message
+                  : String(error)
+            api.recorder.sendError(message)
+          }
+        }
+
+        function stop() {
+          if (starting) {
+            stopRequested = true
+            return
+          }
+          if (!recorder || recorder.state === 'inactive') {
+            api.recorder.sendError('The recorder is not running.')
+            return
+          }
+          recorder.stop()
+        }
+
+        api.recorder.onStart(() => {
+          void start()
+        })
+        api.recorder.onStop(() => stop())
+        api.recorder.ready()
+      })()
+    </script>
+  </body>
+</html>
