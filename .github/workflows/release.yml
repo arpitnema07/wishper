@@ -1,0 +1,127 @@
+name: Release
+
+# Cut a release by pushing a tag:  git tag v0.1.0 && git push origin v0.1.0
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    name: macOS (universal dmg)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      - run: npm run build
+
+      # Signing and notarisation are optional. With no secrets configured the app
+      # is ad-hoc signed (identity "-"), which macOS on Apple silicon requires,
+      # so the dmg opens after "Open Anyway" instead of being called damaged.
+      - name: Package
+        env:
+          CSC_LINK: ${{ secrets.MAC_CERT_P12 }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          args=(--mac --universal --publish never)
+          if [ -z "${CSC_LINK:-}" ]; then
+            echo "No signing certificate configured: ad-hoc signing the app."
+            args+=(-c.mac.identity=-)
+          fi
+          npx electron-builder "${args[@]}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: |
+            release/*.dmg
+            release/*.zip
+          if-no-files-found: error
+
+  windows:
+    name: Windows (nsis installer)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      - run: npm run build
+
+      - name: Package
+        env:
+          CSC_LINK: ${{ secrets.WIN_CERT_P12 }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CERT_PASSWORD }}
+        run: npx electron-builder --win --x64 --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: release/*.exe
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub release
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Wishper ${{ github.ref_name }}
+          draft: false
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          body: |
+            Voice dictation for macOS and Windows: press the shortcut, speak, and
+            the text is pasted at your cursor. Transcribed with Groq Whisper.
+
+            ## Install
+
+            **macOS** — download the `.dmg`, open it, drag **Wishper** onto
+            Applications. The build is not notarised by Apple, so the first launch
+            is blocked: open **System Settings → Privacy & Security**, scroll down
+            and click **Open Anyway**, then confirm. Afterwards grant Microphone
+            and Accessibility (Settings → macOS permissions inside the app).
+
+            **Windows** — download `Wishper-…-setup.exe` and run it. SmartScreen
+            may warn about an unknown publisher: **More info → Run anyway**.
+
+            ## Use
+
+            Add a Groq API key from https://console.groq.com/keys in Settings.
+            The shortcut starts recording; press it again to stop, and the text is
+            inserted into the focused field. The app lives in the menu bar / tray
+            and can start at login.
+          files: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.exe

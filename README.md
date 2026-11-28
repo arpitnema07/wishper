@@ -5,6 +5,18 @@ Press a shortcut anywhere, speak, and your words are typed at the cursor. Transc
 
 macOS and Windows.
 
+## Download
+
+Grab the latest installer from [Releases](https://github.com/arpitnema07/wishper/releases):
+
+- **macOS** — `Wishper-<version>-mac-universal.dmg` (Intel and Apple silicon). Drag Wishper to
+  Applications. The build is not notarised yet: the first launch is blocked, so open
+  **System Settings → Privacy & Security** and choose **Open Anyway**.
+- **Windows** — `Wishper-<version>-win-x64-setup.exe`. If SmartScreen warns about an unknown
+  publisher, choose **More info → Run anyway**.
+
+Then add a Groq API key in Settings and use the shortcut.
+
 ## Run
 
 ```bash
@@ -100,6 +112,13 @@ Icons are generated from code: `npm run icons` (writes a 1024px `resources/icon.
 `electron-builder` turns into `icon.icns` / `icon.ico`).
 
 `npm run pack:mac` builds an unpacked `Wishper.app` in `release/` without making a dmg.
+
+Releases for both platforms are built by GitHub Actions from a tag — see
+[RELEASING.md](RELEASING.md).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
 
 ## Layout
 

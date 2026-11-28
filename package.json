@@ -5,6 +5,18 @@
   "private": true,
   "description": "Press a shortcut, speak, and your words land at the cursor. Groq Whisper dictation for macOS and Windows.",
   "license": "MIT",
+  "author": {
+    "name": "Arpit Nema",
+    "email": "arpitnema150@gmail.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arpitnema07/wishper.git"
+  },
+  "homepage": "https://github.com/arpitnema07/wishper#readme",
+  "bugs": {
+    "url": "https://github.com/arpitnema07/wishper/issues"
+  },
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -15,9 +27,9 @@
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "icons": "node scripts/gen-icons.mjs",
     "dist": "npm run build && electron-builder",
-    "pack:mac": "npm run build && electron-builder --mac dir -c.mac.identity=null",
-    "dist:mac": "npm run build && electron-builder --mac dmg",
-    "dist:win": "npm run build && electron-builder --win nsis"
+          "pack:mac": "npm run build && electron-builder --mac dir -c.mac.identity=-",
+    "dist:mac": "npm run build && electron-builder --mac --universal --publish never",
+    "dist:win": "npm run build && electron-builder --win nsis --publish never"
   },
   "build": {
     "appId": "com.wishper.app",
@@ -34,8 +46,20 @@
     "mac": {
       "category": "public.app-category.productivity",
       "target": [
-        "dmg"
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
       ],
+      "artifactName": "Wishper-${version}-mac-${arch}.${ext}",
       "hardenedRuntime": true,
       "extendInfo": {
         "NSMicrophoneUsageDescription": "Wishper records audio only while you are dictating so it can transcribe your voice."
@@ -43,12 +67,19 @@
     },
     "win": {
       "target": [
-        "nsis"
-      ]
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Wishper-${version}-win-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Wishper-${version}-win-${arch}-setup.${ext}"
     }
   },
   "dependencies": {
