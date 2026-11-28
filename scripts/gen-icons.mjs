@@ -159,16 +159,25 @@ writeFileSync(join(out, 'tray.png'), encodePng(32, 32, paint(32, trayArt(32, WHI
 writeFileSync(join(out, 'tray@2x.png'), encodePng(64, 64, paint(64, trayArt(64, WHITE))))
 
 // Application icon (electron-builder converts this to .icns/.ico).
+// 1024px so macOS gets all Retina sizes in the .icns.
+const APP_ICON_SIZE = 1024
 writeFileSync(
   join(out, 'icon.png'),
   encodePng(
-    512,
-    512,
+    APP_ICON_SIZE,
+    APP_ICON_SIZE,
     paint(
-      512,
+      APP_ICON_SIZE,
       combine(
-        roundedSquare(512, 20, 116, INK),
-        bars(512, WHITE, [0.3, 0.56, 0.86, 0.56, 0.3], 34, 28, 14)
+        roundedSquare(APP_ICON_SIZE, 40, 232, INK),
+        bars(
+          APP_ICON_SIZE,
+          WHITE,
+          [0.3, 0.56, 0.86, 0.56, 0.3],
+          68,
+          56,
+          28
+        )
       )
     )
   )

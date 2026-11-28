@@ -20,6 +20,35 @@ the shortcut: `⌃⇧Space` on macOS, `Ctrl+Alt+Space` on Windows.
   field has focus.
 - Close the window and the app keeps running in the menu bar / tray. Quit from there.
 
+## Install it as a normal app (macOS)
+
+So you can launch it from Spotlight, Launchpad or the Dock instead of a terminal:
+
+```bash
+npm run pack:mac
+codesign --force --deep --sign - release/mac-arm64/Wishper.app   # ad-hoc sign, so macOS runs it
+ditto release/mac-arm64/Wishper.app /Applications/Wishper.app
+open /Applications/Wishper.app
+```
+
+(On an Intel Mac the build folder is `release/mac` instead of `release/mac-arm64`.)
+
+Wishper now shows up as **Wishper** with its own icon. Drag it to the Dock if you want it there.
+The build is ad-hoc signed, not notarised: it runs on the machine that built it, but other Macs
+would need a Developer ID certificate (`dist:mac`). macOS ties the microphone and Accessibility
+permissions to the signature, so after re-installing a rebuilt copy you may be asked again.
+
+## Keeping it running
+
+The app is meant to live in the background:
+
+- Closing the window hides it; the menu bar / tray icon stays and the shortcut keeps working.
+- **Settings → System → Start at login** makes it log in with macOS / Windows, minimised into
+  the menu bar. It is already switched on in the copy installed here.
+- Quit only via the tray menu or **Settings → About → Quit Wishper**.
+- If the shortcut stops responding, open the window from the tray: it shows whether the shortcut
+  is registered and whether Accessibility permission is granted.
+
 ## Settings
 
 - **Shortcut** – click the shortcut chip and press a new combination.
@@ -67,7 +96,10 @@ npm run dist:mac   # dmg
 npm run dist:win   # nsis installer (run on Windows)
 ```
 
-Icons are generated from code: `npm run icons`.
+Icons are generated from code: `npm run icons` (writes a 1024px `resources/icon.png` that
+`electron-builder` turns into `icon.icns` / `icon.ico`).
+
+`npm run pack:mac` builds an unpacked `Wishper.app` in `release/` without making a dmg.
 
 ## Layout
 

@@ -431,6 +431,10 @@ async function bootstrap(): Promise<void> {
     }
 
     setTimeout(() => {
+      const login = app.getLoginItemSettings()
+      console.log(
+        `SMOKE_LOGIN openAtLogin=${login.openAtLogin} exec=${process.execPath}`
+      )
       console.log(`SMOKE_OK shortcut=${shortcutActive} error=${shortcutError ?? 'none'}`)
       quitting = true
       app.quit()
