@@ -10,10 +10,12 @@ on:
 permissions:
   contents: write
 
+# Both jobs attach their own installers to the same release, so a failure or an
+# unavailable runner on one platform does not block shipping the other.
 jobs:
   mac:
     name: macOS (universal dmg)
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -46,13 +48,37 @@ jobs:
           fi
           npx electron-builder "${args[@]}"
 
-      - uses: actions/upload-artifact@v4
+      - uses: softprops/action-gh-release@v2
         with:
-          name: mac
-          path: |
+          tag_name: ${{ github.ref_name }}
+          name: Wishper ${{ github.ref_name }}
+          fail_on_unmatched_files: true
+          body: |
+            Voice dictation for macOS and Windows: press the shortcut, speak, and
+            the text is pasted at your cursor. Transcribed with Groq Whisper.
+
+            Nothing else needs to be installed — the app ships with its own runtime.
+            You only need a free Groq API key from https://console.groq.com/keys.
+
+            ## Install
+
+            **macOS** — download the `.dmg`, open it, drag **Wishper** onto
+            Applications. The build is not notarised by Apple, so the first launch
+            is blocked: open **System Settings → Privacy & Security**, scroll down
+            and click **Open Anyway**, then confirm. Afterwards grant Microphone
+            and Accessibility (Settings → macOS permissions inside the app).
+
+            **Windows** — download `Wishper-…-setup.exe` and run it. SmartScreen
+            may warn about an unknown publisher: **More info → Run anyway**.
+
+            ## Use
+
+            Add your Groq API key in Settings. The shortcut starts recording; press
+            it again to stop, and the text is inserted into the focused field. The
+            app lives in the menu bar / tray and can start at login.
+          files: |
             release/*.dmg
             release/*.zip
-          if-no-files-found: error
 
   windows:
     name: Windows (nsis installer)
@@ -77,51 +103,10 @@ jobs:
           CSC_KEY_PASSWORD: ${{ secrets.WIN_CERT_PASSWORD }}
         run: npx electron-builder --win --x64 --publish never
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          path: release/*.exe
-          if-no-files-found: error
-
-  publish:
-    name: Publish GitHub release
-    needs: [mac, windows]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: Wishper ${{ github.ref_name }}
-          draft: false
-          generate_release_notes: true
           fail_on_unmatched_files: true
-          body: |
-            Voice dictation for macOS and Windows: press the shortcut, speak, and
-            the text is pasted at your cursor. Transcribed with Groq Whisper.
-
-            ## Install
-
-            **macOS** — download the `.dmg`, open it, drag **Wishper** onto
-            Applications. The build is not notarised by Apple, so the first launch
-            is blocked: open **System Settings → Privacy & Security**, scroll down
-            and click **Open Anyway**, then confirm. Afterwards grant Microphone
-            and Accessibility (Settings → macOS permissions inside the app).
-
-            **Windows** — download `Wishper-…-setup.exe` and run it. SmartScreen
-            may warn about an unknown publisher: **More info → Run anyway**.
-
-            ## Use
-
-            Add a Groq API key from https://console.groq.com/keys in Settings.
-            The shortcut starts recording; press it again to stop, and the text is
-            inserted into the focused field. The app lives in the menu bar / tray
-            and can start at login.
           files: |
-            dist/*.dmg
-            dist/*.zip
-            dist/*.exe
+            release/*.exe
