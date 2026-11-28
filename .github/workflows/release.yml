@@ -44,6 +44,9 @@ jobs:
           args=(--mac --universal --publish never)
           if [ -z "${CSC_LINK:-}" ]; then
             echo "No signing certificate configured: ad-hoc signing the app."
+            # An empty CSC_LINK is treated as a certificate path and fails the
+            # build, so drop the unused secrets entirely.
+            unset CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
             args+=(-c.mac.identity=-)
           fi
           npx electron-builder "${args[@]}"
@@ -98,10 +101,15 @@ jobs:
       - run: npm run build
 
       - name: Package
+        shell: bash
         env:
           CSC_LINK: ${{ secrets.WIN_CERT_P12 }}
           CSC_KEY_PASSWORD: ${{ secrets.WIN_CERT_PASSWORD }}
-        run: npx electron-builder --win --x64 --publish never
+        run: |
+          if [ -z "${CSC_LINK:-}" ]; then
+            unset CSC_LINK CSC_KEY_PASSWORD
+          fi
+          npx electron-builder --win --x64 --publish never
 
       - uses: softprops/action-gh-release@v2
         with:
