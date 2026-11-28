@@ -63,6 +63,9 @@ jobs:
             Nothing else needs to be installed — the app ships with its own runtime.
             You only need a free Groq API key from https://console.groq.com/keys.
 
+            **Requirements:** macOS 11+ (Intel or Apple silicon) or Windows 10/11
+            64-bit. No Node, no Python, no terminal.
+
             ## Install
 
             **macOS** — download the `.dmg`, open it, drag **Wishper** onto
